@@ -36,7 +36,7 @@ describe('release lane', () => {
         expect(laneProblems(readFileSync(join(__dirname, '..', 'cloudbuild.yaml'), 'utf8'))).toEqual([])
     })
 
-    it('leaves the watch to the step default (5 min on the request log): no stages of its own', () => {
+    it('leaves the watch to the step default (2 min on the request log): no stages of its own', () => {
         const file = JSON.parse(readFileSync(join(__dirname, '..', FILE), 'utf8'))
         expect(file.stages).toBeUndefined()
     })
@@ -47,6 +47,14 @@ describe('release lane', () => {
         const build = readFileSync(join(__dirname, '..', 'cloudbuild.yaml'), 'utf8')
         const [pin] = [...build.matchAll(/cargolink\/cargolink-release:(\S+?)'?$/gmu)].map((m) => m[1])
         expect(JSON.parse(readFileSync(join(__dirname, '..', FILE), 'utf8')).step).toBe(pin)
+    })
+
+    // cargolink-release 1.34.0: with an older pin, release-finish starts a Cloud Build build (watch-onerecorddemo)
+    // for each release, and those minutes cost. From 1.34.0 the watch is the Cloud Run job release-watch-<version>.
+    it('releases with a step whose watch is a Cloud Run job, not a build (cargolink-release 1.34.0+)', () => {
+        const build = readFileSync(join(__dirname, '..', 'cloudbuild.yaml'), 'utf8')
+        const [major, minor] = build.match(/cargolink\/cargolink-release:(\d+)\.(\d+)\.\d+/u).slice(1).map(Number)
+        expect(major > 1 || (major === 1 && minor >= 34)).toBe(true)
     })
 
     it('fires on the lane before the change (plain gcloud run deploy, no tests)', () => {
