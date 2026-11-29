@@ -85,7 +85,13 @@ gcloud builds triggers run rollback-onerecorddemo --project air-connect-479417 -
 
 All the traffic goes to the revision tagged `stable`. Roll back only a fault that repeats.
 
-A push to `main` runs `cloudbuild.yaml` (trigger `deploy-onerecorddemo`): tests, the image, then the shared release step of cargolink-release (pinned `_RELEASE_IMAGE`). The new revision gets no traffic until the checks of `release/onerecorddemo.json` pass on its own URL; then all the traffic, and the trigger `watch-onerecorddemo` watches the request log for 5 minutes (the step default, no `stages` in the release file) and rolls back by itself on a fault that repeats.
+A push to `main` runs `cloudbuild.yaml` (trigger `deploy-onerecorddemo`): tests, the image, then the shared release step of cargolink-release (pinned `_RELEASE_IMAGE`). The new revision gets no traffic until the checks of `release/onerecorddemo.json` pass on its own URL; then all the traffic, and the build ends. The Cloud Run job `release-watch-<version, dots as dashes>` (no Cloud Build build) then watches the request log for 2 minutes (the step default, no `stages` in the release file) and rolls back by itself on a fault that repeats. A release starts no `watch-onerecorddemo` build; a person can still run that trigger. A release build that stops with no result (cancelled, timed out) gets no watch by itself. Read the watch:
+
+```bash
+gcloud run jobs executions list --job release-watch-<version, dots as dashes> --project air-connect-479417 --region us-east1
+```
+
+The list shows all services; the execution log names the service.
 
 The root `Dockerfile` builds a standalone production image:
 
